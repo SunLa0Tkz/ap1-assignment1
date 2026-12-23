@@ -8,26 +8,18 @@ import (
 
 type Book struct {
 	ID        int
-	Title     string
 	Available bool
 }
 
-var catalog = []Book{
-	{ID: 1, Title: "The Go Programming Language", Available: true},
-	{ID: 2, Title: "Learning Go", Available: false},
-}
+var catalog = []Book{{ID: 1, Available: true}, {ID: 2, Available: false}}
 
 type NotFoundError struct{ ID int }
 
-func (e *NotFoundError) Error() string {
-	return fmt.Sprintf("book %d not found", e.ID)
-}
+func (e *NotFoundError) Error() string { return fmt.Sprintf("book %d not found", e.ID) }
 
 type ValidationError struct{ Field, Problem string }
 
-func (e ValidationError) Error() string {
-	return fmt.Sprintf("invalid %s: %s", e.Field, e.Problem)
-}
+func (e ValidationError) Error() string { return "invalid " + e.Field + ": " + e.Problem }
 
 var ErrUnavailable = errors.New("book is not available")
 
@@ -67,9 +59,8 @@ func Status(err error) (int, string) {
 		return 400, "Bad Request"
 	case errors.Is(err, ErrUnavailable):
 		return 409, "Conflict"
-	default:
-		return 500, "Internal Server Error"
 	}
+	return 500, "Internal Server Error"
 }
 
 // checkWrong(true) == nil is false because the interface still has
@@ -94,10 +85,8 @@ func main() {
 	showBorrow(1, "Dias")
 	showBorrow(42, "Dias")
 	showBorrow(2, "  ")
-
-	code, text := Status(errors.New("database is down"))
-	fmt.Printf("unknown error: %d %s\n", code, text)
-
+	code, text := Status(errors.New("some error"))
+	fmt.Println("unknown error:", code, text)
 	fmt.Println("checkWrong(true) == nil:", checkWrong(true) == nil)
 	fmt.Println("checkRight(true) == nil:", checkRight(true) == nil)
 }
@@ -105,9 +94,8 @@ func main() {
 func showBorrow(id int, member string) {
 	err := BorrowBook(id, member)
 	code, text := Status(err)
-	fmt.Printf("borrow(%d, %q): %d %s", id, member, code, text)
 	if err != nil {
-		fmt.Printf(": %v", err)
+		text += ": " + err.Error()
 	}
-	fmt.Println()
+	fmt.Printf("borrow(%d, %q): %d %s\n", id, member, code, text)
 }
